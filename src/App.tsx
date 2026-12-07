@@ -1,6 +1,5 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
-import Header from './components/Header';
 import Dashboard from './components/Dashboard';
 import IdeaLab from './components/BrainstormingHub'; // Renamed component, filename kept for simplicity
 import ProductionStudio from './components/ContentOptimizer'; // Repurposed component for the new studio
@@ -8,9 +7,9 @@ import ContentCalendar from './components/ContentCalendar';
 import VideoLab from './components/VideoLab';
 import AnalyticsHub from './components/AnalyticsHub';
 import HelpModal from './components/HelpModal';
-import Footer from './components/Footer';
-import { Tool, CalendarEvent, ContentStatus, Task, TaskPriority } from './types';
-import { LocalizationProvider } from './contexts/LocalizationContext';
+import { EcosystemHudShell } from './components/hud/EcosystemHudShell';
+import { Tool, CalendarEvent, ContentStatus, Task, TaskPriority, Language } from './types';
+import { LocalizationProvider, useLocalization } from './contexts/LocalizationContext';
 import { PresetProvider } from './contexts/PresetContext';
 
 const initialEvents: CalendarEvent[] = [
@@ -107,15 +106,116 @@ const AppContent: React.FC = () => {
     }
   }, [activeTool, events, tasks, script, handleGenerateRelated, handleSeedTopicUsed]);
 
-  return (
-    <div className="min-h-screen bg-neutral-900 text-gray-100 font-sans flex flex-col">
-      <Header activeTool={activeTool} setActiveTool={setActiveTool} onHelpClick={() => setShowHelp(true)} />
-      <main className="p-4 sm:p-6 md:p-8 flex-grow">
-        {renderActiveTool()}
-      </main>
-      <Footer />
-      {showHelp && <HelpModal tool={activeTool} onClose={() => setShowHelp(false)} />}
+  const { language, setLanguage } = useLocalization();
+
+  const navTabs: { id: Tool; label: string; guide: string }[] = [
+    {
+      id: Tool.DASHBOARD,
+      label: 'Dashboard',
+      guide: 'Open the Creator Suite command hub for brand presets, daily tasks, and quick tool launch.',
+    },
+    {
+      id: Tool.IDEA_LAB,
+      label: 'Idea Lab',
+      guide: 'Brainstorm fresh video concepts, hooks, and content angles tailored to your brand preset.',
+    },
+    {
+      id: Tool.PRODUCTION_STUDIO,
+      label: 'Studio',
+      guide: 'Draft, refine, and optimize video scripts and retention pacing.',
+    },
+    {
+      id: Tool.CONTENT_CALENDAR,
+      label: 'Calendar',
+      guide: 'Track upcoming uploads across YouTube and TikTok from Idea to Published.',
+    },
+    {
+      id: Tool.VIDEO_LAB,
+      label: 'Video Lab',
+      guide: 'Experiment with framing, teleprompter timing, and production checklists.',
+    },
+    {
+      id: Tool.ANALYTICS_HUB,
+      label: 'Analytics',
+      guide: 'Audit script performance, retention curves, and audience engagement signals.',
+    },
+  ];
+
+  const headerCenter = (
+    <nav className="flex items-center gap-1 rounded-xl border border-[#1E293B] bg-[#05070B] p-1">
+      {navTabs.map((tab) => {
+        const active = activeTool === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTool(tab.id)}
+            data-guide={tab.guide}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+              active
+                ? 'bg-[#2DD4BF]/20 text-[#2DD4BF] border border-[#2DD4BF]/50'
+                : 'text-[#CBD5E1] hover:text-white border border-transparent'
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const headerRight = (
+    <div className="flex items-center gap-1.5">
+      <div className="flex items-center bg-[#05070B] border border-[#1E293B] p-0.5 rounded-lg">
+        <button
+          type="button"
+          onClick={() => setLanguage(Language.EN)}
+          data-guide="Switch Creator Suite interface text to English."
+          className={`px-2 py-1 text-xs font-bold rounded-md transition-colors ${
+            language === Language.EN ? 'bg-[#2DD4BF] text-[#05070B]' : 'text-[#CBD5E1] hover:text-white'
+          }`}
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          onClick={() => setLanguage(Language.VI)}
+          data-guide="Chuyển giao diện Creator Suite sang Tiếng Việt."
+          className={`px-2 py-1 text-xs font-bold rounded-md transition-colors ${
+            language === Language.VI ? 'bg-[#2DD4BF] text-[#05070B]' : 'text-[#CBD5E1] hover:text-white'
+          }`}
+        >
+          VI
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => setShowHelp(true)}
+        data-guide="Open the Creator Suite Help Guide for the currently active tool."
+        className="min-h-[34px] px-2.5 rounded-lg border border-[#1E293B] bg-[#05070B] hover:border-[#334155] text-xs font-semibold text-[#CBD5E1] hover:text-white transition"
+      >
+        Guide
+      </button>
     </div>
+  );
+
+  return (
+    <>
+      <EcosystemHudShell
+        title="Creator Suite"
+        wing="creator-lab"
+        watermarkText={`2025-${new Date().getFullYear()} Developed by MrLuke1618.`}
+        badgeIcon={<span className="font-mono text-[10px] font-extrabold">CS</span>}
+        headerCenter={headerCenter}
+        headerRight={headerRight}
+        defaultGuide="Hover any workspace tab, task control, or module card to see what it does before clicking. Press [F11] for Fullscreen."
+      >
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          {renderActiveTool()}
+        </div>
+      </EcosystemHudShell>
+      {showHelp && <HelpModal tool={activeTool} onClose={() => setShowHelp(false)} />}
+    </>
   );
 };
 

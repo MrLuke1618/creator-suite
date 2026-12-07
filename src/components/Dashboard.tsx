@@ -1,11 +1,7 @@
 import React from 'react';
-import Card from './ui/Card';
-import Button from './ui/Button';
-import { Tool, CalendarEvent, ContentStatus, Task, TaskPriority, Preset } from '../types';
+import { Tool, CalendarEvent, Task, TaskPriority, Preset } from '../types';
 import { useLocalization } from '../contexts/LocalizationContext';
 import { usePreset } from '../contexts/PresetContext';
-import WorkflowGuide from './WorkflowGuide';
-import TaskModal from './TaskModal';
 
 interface DashboardProps {
   setActiveTool: (tool: Tool) => void;
@@ -304,28 +300,211 @@ const TaskManager: React.FC<{tasks: Task[], setTasks: React.Dispatch<React.SetSt
 }
 
 
-const Dashboard: React.FC<DashboardProps> = ({ setActiveTool, events, setEvents, tasks, setTasks, onGenerateRelated }) => {
+const Dashboard: React.FC<DashboardProps> = ({ setActiveTool, events, tasks, setTasks }) => {
   const { t } = useLocalization();
+  const { activePreset, allPresets, setActivePresetId } = usePreset();
+  const [taskPage, setTaskPage] = React.useState(0);
+  const TASKS_PER_PAGE = 4;
+  const totalTaskPages = Math.max(1, Math.ceil(tasks.length / TASKS_PER_PAGE));
+  const safeTaskPage = Math.min(taskPage, totalTaskPages - 1);
+  const visibleTasks = tasks.slice(
+    safeTaskPage * TASKS_PER_PAGE,
+    safeTaskPage * TASKS_PER_PAGE + TASKS_PER_PAGE
+  );
+
+  const modules = [
+    {
+      tool: Tool.IDEA_LAB,
+      title: 'Idea Lab',
+      badge: 'IDEATION',
+      desc: 'Generate fresh video hooks, topics, and creative angles.',
+      guide: 'Open Idea Lab to brainstorm viral video concepts and send them to your calendar.',
+    },
+    {
+      tool: Tool.PRODUCTION_STUDIO,
+      title: 'Production Studio',
+      badge: 'SCRIPTING',
+      desc: 'Write, tighten, and optimize scripts for retention.',
+      guide: 'Open Production Studio to draft and polish your video script.',
+    },
+    {
+      tool: Tool.CONTENT_CALENDAR,
+      title: 'Content Calendar',
+      badge: `${events.length} SLOTS`,
+      desc: 'Schedule YouTube & TikTok uploads from Idea to Published.',
+      guide: 'Open Content Calendar to manage upcoming video dates and production status.',
+    },
+    {
+      tool: Tool.VIDEO_LAB,
+      title: 'Video Lab',
+      badge: 'FILMING',
+      desc: 'Teleprompter timing, script timer, and recording prep.',
+      guide: 'Open Video Lab to rehearse delivery speed with the built-in teleprompter and timer.',
+    },
+    {
+      tool: Tool.ANALYTICS_HUB,
+      title: 'Analytics Hub',
+      badge: 'INSIGHTS',
+      desc: 'Audit script pacing and predicted audience retention.',
+      guide: 'Open Analytics Hub to inspect engagement signals and retention benchmarks.',
+    },
+  ];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold">{t('dashboard.welcome')}</h1>
-        <p className="text-gray-400">{t('dashboard.commandCenter')}</p>
+    <div className="h-full min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+      {/* Left Column: Brand Preset + Paginated Tasks */}
+      <div className="lg:col-span-5 h-full min-h-0 flex flex-col gap-3 overflow-hidden">
+        <div className="shrink-0 bg-[#090D16] border border-[#1E293B] rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2DD4BF]">
+              Brand Context Preset
+            </span>
+            <span className="text-xs font-semibold text-white truncate">{activePreset.name}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {allPresets.slice(0, 4).map((p: Preset) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setActivePresetId(p.id)}
+                data-guide={`Activate the "${p.name}" brand voice and audience preset across all Creator Suite tools.`}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                  activePreset.id === p.id
+                    ? 'bg-[#2DD4BF] text-[#05070B] border-[#2DD4BF]'
+                    : 'bg-[#131B2E] text-[#CBD5E1] border-[#1E293B] hover:border-[#2DD4BF]/50'
+                }`}
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 bg-[#090D16] border border-[#1E293B] rounded-xl p-3.5 flex flex-col justify-between gap-2 overflow-hidden">
+          <div className="shrink-0 flex items-center justify-between gap-2">
+            <div>
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2DD4BF]">
+                Production Queue
+              </span>
+              <h2 className="text-base font-extrabold text-white">{t('dashboard.myTasks')}</h2>
+            </div>
+            {totalTaskPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safeTaskPage <= 0}
+                  onClick={() => setTaskPage((p) => Math.max(0, p - 1))}
+                  data-guide="Show the previous page of production tasks."
+                  className="px-2 py-1 rounded-lg bg-[#131B2E] border border-[#1E293B] text-xs font-bold text-[#CBD5E1] disabled:opacity-40"
+                >
+                  &lt;
+                </button>
+                <span className="text-xs font-mono text-[#94A3B8]">
+                  {safeTaskPage + 1}/{totalTaskPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeTaskPage >= totalTaskPages - 1}
+                  onClick={() => setTaskPage((p) => Math.min(totalTaskPages - 1, p + 1))}
+                  data-guide="Show the next page of production tasks."
+                  className="px-2 py-1 rounded-lg bg-[#131B2E] border border-[#1E293B] text-xs font-bold text-[#CBD5E1] disabled:opacity-40"
+                >
+                  &gt;
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 min-h-0 space-y-1.5 overflow-hidden">
+            {visibleTasks.map((task) => (
+              <div
+                key={task.id}
+                className="flex items-center justify-between gap-2 px-3 py-2 bg-[#05070B] border border-[#1E293B] rounded-lg"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTasks((prev) =>
+                      prev.map((item) =>
+                        item.id === task.id ? { ...item, completed: !item.completed } : item
+                      )
+                    )
+                  }
+                  data-guide={`Toggle completion status for task: "${task.text}".`}
+                  className="flex items-center gap-2.5 min-w-0 text-left flex-1"
+                >
+                  <span
+                    className={`w-3.5 h-3.5 rounded border flex-shrink-0 flex items-center justify-center text-[10px] ${
+                      task.completed
+                        ? 'bg-[#2DD4BF] border-[#2DD4BF] text-[#05070B] font-bold'
+                        : 'border-[#334155]'
+                    }`}
+                  >
+                    {task.completed ? '✓' : ''}
+                  </span>
+                  <span className={`w-2 h-2 rounded-full ${priorityConfig[task.priority].color} shrink-0`} />
+                  <span
+                    className={`text-xs truncate ${
+                      task.completed ? 'line-through text-[#64748B]' : 'text-[#F8FAFC]'
+                    }`}
+                  >
+                    {task.text}
+                  </span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <PresetManager />
+      {/* Right Column: Live Animated Studio Modules */}
+      <div className="lg:col-span-7 h-full min-h-0 bg-[#090D16] border border-[#1E293B] rounded-xl p-4 flex flex-col justify-between gap-3 overflow-hidden">
+        <div className="shrink-0 flex items-center justify-between gap-2">
+          <div>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2DD4BF]">
+              Creator Suite · 2027 Command Deck
+            </span>
+            <h1 className="text-lg sm:text-xl font-extrabold text-white">
+              {t('dashboard.welcome')}
+            </h1>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#2DD4BF]/15 text-[#2DD4BF] border border-[#2DD4BF]/40">
+            5 STUDIO MODULES
+          </span>
+        </div>
 
-      <WorkflowGuide 
-        setActiveTool={setActiveTool} 
-        setEvents={setEvents} 
-        onGenerateRelated={onGenerateRelated}
-        nextIdea={events.find(e => e.status === ContentStatus.IDEA)}
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-3">
-          <TaskManager tasks={tasks} setTasks={setTasks} />
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 overflow-hidden">
+          {modules.map((mod, idx) => (
+            <button
+              key={mod.tool}
+              type="button"
+              onClick={() => setActiveTool(mod.tool)}
+              data-guide={mod.guide}
+              className="group bg-[#05070B] border border-[#1E293B] hover:border-[#2DD4BF]/80 hover:bg-[#131B2E] hover:-translate-y-0.5 rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-all overflow-hidden"
+            >
+              <div className="space-y-2 w-full">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-bold text-[#2DD4BF] px-2 py-0.5 rounded-full bg-[#2DD4BF]/15 border border-[#2DD4BF]/35 inline-flex items-center gap-1.5">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF] animate-pulse"
+                      style={{ animationDelay: `${idx * 150}ms` }}
+                    />
+                    {mod.badge}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#131B2E] overflow-hidden">
+                  <div className="h-full w-2/3 rounded-full bg-[#2DD4BF]/45 group-hover:w-full group-hover:bg-[#2DD4BF] transition-all duration-300" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">{mod.title}</h3>
+                  <p className="text-xs text-[#94A3B8] line-clamp-2 mt-0.5 leading-snug">{mod.desc}</p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-[#2DD4BF] group-hover:translate-x-1 transition-transform">
+                Open {mod.title} &rarr;
+              </span>
+            </button>
+          ))}
         </div>
       </div>
     </div>
